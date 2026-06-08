@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Timestamp + Watermark Pro</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family:"Segoe UI", Arial, sans-serif;
+    background:linear-gradient(135deg,#1e3c72,#2a5298);
+    color:white;
+}
+
+.container{
+    max-width:420px;
+    margin:auto;
+    padding:20px;
+}
+
+h1{
+    text-align:center;
+}
+
+.card{
+    background:rgba(255,255,255,0.12);
+    border-radius:16px;
+    padding:16px;
+    margin-bottom:15px;
+}
+
+input,
+select,
+textarea{
+    width:100%;
+    margin-top:5px;
+    margin-bottom:10px;
+    padding:10px;
+    border:none;
+    border-radius:10px;
+    box-sizing:border-box;
+}
+
+textarea{
+    min-height:100px;
+    resize:vertical;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    margin-top:8px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.btn-main{
+    background:#00c6ff;
+    color:black;
+}
+
+.btn-danger{
+    background:#ff4b2b;
+    color:white;
+}
+
+.btn-copy{
+    background:#eee;
+    color:black;
+}
+
+.preview-box{
+    margin-top:10px;
+    background:black;
+    border-radius:10px;
+    overflow:hidden;
+}
+
+canvas{
+    width:100%;
+    display:block;
+}
+
+.output{
+    background:black;
+    color:#00ff9d;
+    padding:10px;
+    border-radius:10px;
+    font-family:monospace;
+    white-space:pre-line;
+}
+
+.range-value{
+    text-align:center;
+    margin-top:-5px;
+    margin-bottom:10px;
+}
+
+footer{
+    text-align:center;
+    font-size:12px;
+    opacity:0.7;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Timestamp Maker Project</h1>
+
+<!-- TIMESTAMP -->
+<div class="card">
+
+<label>Posisi Teks</label>
+
+<select id="align">
+    <option value="left">Kiri</option>
+    <option value="center" selected>Tengah</option>
+    <option value="right">Kanan</option>
+</select>
+
+<button class="btn-main" onclick="buatTimestamp()">
+🚀 Buat Timestamp
+</button>
+
+<div id="hasil" class="output"></div>
+
+<button class="btn-copy" onclick="copyText()">
+📋 Copy
+</button>
+
+<button onclick="pakaiKeWatermark()">
+➡️ Pakai ke Watermark
+</button>
+
+</div>
+
+<!-- WATERMARK -->
+<div class="card">
+
+<input type="file" id="imageInput" accept="image/*">
+
+<label>Warna Teks</label>
+<input type="color" id="fontColor" value="#ffffff">
+
+<label>Ukuran Font</label>
+
+<input
+type="range"
+id="fontSize"
+min="14"
+max="80"
+value="28"
+oninput="updateFontSizeValue()"
+>
+
+<div class="range-value">
+<span id="fontSizeValue">28</span> px
+</div>
+
+<textarea
+id="watermarkText"
+placeholder="Watermark akan muncul di sini..."
+></textarea>
+
+<button class="btn-main" onclick="generateWatermark()">
+Generate
+</button>
+
+<button onclick="downloadImage()">
+Download PNG
+</button>
+
+<button class="btn-danger" onclick="clearAll()">
+Hapus
+</button>
+
+<div class="preview-box">
+<canvas id="canvas"></canvas>
+</div>
+
+</div>
+
+<footer>© 2026 Supriyanto</footer>
+
+</div>
+
+<script>
+
+let canvas = document.getElementById("canvas");
+let ctx = canvas.getContext("2d");
+let image = new Image();
+
+/* UPDATE FONT SIZE */
+function updateFontSizeValue(){
+
+    document.getElementById("fontSizeValue").innerText =
+    document.getElementById("fontSize").value;
+
+}
+
+/* LOAD IMAGE */
+document.getElementById("imageInput")
+.addEventListener("change", function(e){
+
+    const file = e.target.files[0];
+
+    if(!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = function(event){
+
+        image.src = event.target.result;
+
+    };
+
+    reader.readAsDataURL(file);
+
+});
+
+image.onload = function(){
+
+    canvas.width = image.width;
+    canvas.height = image.height;
+
+    ctx.drawImage(image,0,0);
+
+};
+
+/* GENERATE WATERMARK */
+function generateWatermark(){
+
+    if(!image.src){
+
+        alert("Pilih foto dulu!");
+        return;
+
+    }
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    ctx.drawImage(image,0,0);
+
+    const text =
+    document.getElementById("watermarkText").value;
+
+    if(!text) return;
+
+    const color =
+    document.getElementById("fontColor").value;
+
+    const fontSize =
+    parseInt(document.getElementById("fontSize").value);
+
+    const align =
+    document.getElementById("align").value;
+
+    ctx.font = `bold ${fontSize}px Arial`;
+
+    ctx.fillStyle = color;
+
+    ctx.shadowColor = "transparent";
+    ctx.shadowBlur = 0;
+
+    ctx.textBaseline = "bottom";
+
+    const lines = text.split("\n");
+
+    let x;
+
+    if(align === "left"){
+
+        ctx.textAlign = "left";
+        x = 20;
+
+    }else if(align === "center"){
+
+        ctx.textAlign = "center";
+        x = canvas.width / 2;
+
+    }else{
+
+        ctx.textAlign = "right";
+        x = canvas.width - 20;
+
+    }
+
+    let y = canvas.height - 20;
+
+    lines.reverse().forEach(line => {
+
+        ctx.fillText(line, x, y);
+
+        y -= fontSize + 10;
+
+    });
+
+}
+
+/* DOWNLOAD */
+function downloadImage(){
+
+    if(canvas.width === 0){
+
+        alert("Generate watermark dulu!");
+        return;
+
+    }
+
+    const link = document.createElement("a");
+
+    link.download = "timestamp.png";
+
+    link.href = canvas.toDataURL();
+
+    link.click();
+
+}
+
+/* CLEAR */
+function clearAll(){
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    canvas.width = 0;
+    canvas.height = 0;
+
+    image.src = "";
+
+    document.getElementById("watermarkText").value = "";
+
+    document.getElementById("hasil").innerText = "";
+
+}
+
+/* TIMESTAMP */
+function buatTimestamp(){
+
+    const now = new Date();
+
+    const tanggal = now.toLocaleDateString("id-ID", {
+
+        weekday:"long",
+        year:"numeric",
+        month:"long",
+        day:"numeric"
+
+    });
+
+    const waktu = now.toLocaleTimeString("id-ID", {
+
+        hour:"2-digit",
+        minute:"2-digit",
+        second:"2-digit"
+
+    });
+
+    const align =
+    document.getElementById("align").value;
+
+    if(navigator.geolocation){
+
+        navigator.geolocation.getCurrentPosition(
+
+        async posisi => {
+
+            const lat = posisi.coords.latitude;
+            const lon = posisi.coords.longitude;
+
+            let lokasi = "Memuat lokasi...";
+
+            try{
+
+                const res = await fetch(
+                `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`
+                );
+
+                const data = await res.json();
+
+                const addr = data.address || {};
+
+                const kecamatan =
+                    addr.suburb ||
+                    addr.city_district ||
+                    addr.district ||
+                    "-";
+
+                const kabupaten =
+                    addr.county ||
+                    addr.city ||
+                    "-";
+
+                lokasi =
+`${kecamatan}
+${kabupaten}`;
+
+            }catch{
+
+                lokasi = "Gagal ambil lokasi";
+
+            }
+
+            const teks =
+`${lokasi}
+${tanggal}
+${waktu}
+Lat: ${lat.toFixed(5)}, Lon: ${lon.toFixed(5)}`;
+
+            const hasil =
+            document.getElementById("hasil");
+
+            hasil.style.textAlign = align;
+
+            hasil.innerText = teks;
+
+        },
+
+        () => {
+
+            document.getElementById("hasil").innerText =
+            "Izin lokasi ditolak";
+
+        });
+
+    }
+
+}
+
+/* COPY */
+function copyText(){
+
+    const text =
+    document.getElementById("hasil").innerText;
+
+    navigator.clipboard.writeText(text);
+
+}
+
+/* PAKAI KE WATERMARK */
+function pakaiKeWatermark(){
+
+    const teks =
+    document.getElementById("hasil").innerText;
+
+    document.getElementById("watermarkText").value = teks;
+
+}
+
+</script>
+
+</body>
+</html>
